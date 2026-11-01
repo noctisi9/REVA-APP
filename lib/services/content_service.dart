@@ -27,6 +27,15 @@ class ContentService {
     return _contentRef.add(item.toFirestore());
   }
 
+  /// True if a content item already points at this exact link.
+  Future<bool> existsByExternalUrl(String url) async {
+    final snap = await _contentRef
+        .where('externalUrl', isEqualTo: url.trim())
+        .limit(1)
+        .get();
+    return snap.docs.isNotEmpty;
+  }
+
   Future<void> deleteContent(String contentId) {
     return _contentRef.doc(contentId).delete();
   }

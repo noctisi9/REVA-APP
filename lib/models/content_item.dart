@@ -22,24 +22,39 @@ class ContentItem {
   const ContentItem({
     required this.id,
     required this.title,
-    required this.description,
     required this.type,
     required this.sourceType,
     required this.category,
-    required this.tags,
     required this.createdAt,
+    this.description = '',
+    this.tags = const [],
+    this.topic,
+    this.creator,
+    this.creatorUrl,
+    this.thumbnailUrl,
     this.mediaUrl,
     this.externalUrl,
   });
 
   final String id;
   final String title;
+
+  /// Optional, and always written by a person — REVA does not publish
+  /// AI-generated descriptions or content.
   final String description;
   final ContentType type;
   final SourceType sourceType;
   final ContentCategory category;
   final List<String> tags;
   final DateTime createdAt;
+
+  /// One of the keys in lib/models/topics.dart (e.g. "triggers").
+  final String? topic;
+
+  /// Who made it, shown on every card with a link to their channel.
+  final String? creator;
+  final String? creatorUrl;
+  final String? thumbnailUrl;
 
   /// Set when the file lives in Firebase Storage (self-uploaded media).
   final String? mediaUrl;
@@ -58,6 +73,10 @@ class ContentItem {
       category: categoryFromString(data['category'] as String? ?? 'discovery'),
       tags: List<String>.from(data['tags'] as List? ?? const []),
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      topic: data['topic'] as String?,
+      creator: data['creator'] as String?,
+      creatorUrl: data['creatorUrl'] as String?,
+      thumbnailUrl: data['thumbnailUrl'] as String?,
       mediaUrl: data['mediaUrl'] as String?,
       externalUrl: data['externalUrl'] as String?,
     );
@@ -72,6 +91,10 @@ class ContentItem {
       'category': category.name,
       'tags': tags,
       'createdAt': FieldValue.serverTimestamp(),
+      if (topic != null) 'topic': topic,
+      if (creator != null && creator!.isNotEmpty) 'creator': creator,
+      if (creatorUrl != null && creatorUrl!.isNotEmpty) 'creatorUrl': creatorUrl,
+      if (thumbnailUrl != null && thumbnailUrl!.isNotEmpty) 'thumbnailUrl': thumbnailUrl,
       if (mediaUrl != null) 'mediaUrl': mediaUrl,
       if (externalUrl != null) 'externalUrl': externalUrl,
     };

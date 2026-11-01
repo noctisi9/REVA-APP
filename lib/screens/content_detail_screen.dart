@@ -1,8 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import '../models/content_item.dart';
+import '../models/topics.dart';
 import '../services/content_service.dart';
 import '../services/user_prefs_service.dart';
 import '../theme/reva_theme.dart';
@@ -113,8 +115,41 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 fontWeight: FontWeight.w600,
               ),
             ),
-            const SizedBox(height: 8),
-            Text(item.description, style: const TextStyle(color: RevaTheme.textSecondary)),
+            if (item.creator != null && item.creator!.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: item.creatorUrl == null
+                    ? null
+                    : () => launchUrl(
+                          Uri.parse(item.creatorUrl!),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                child: Text(
+                  'By ${item.creator}${item.creatorUrl == null ? '' : '  ↗'}',
+                  style: const TextStyle(color: RevaTheme.accent, fontSize: 14),
+                ),
+              ),
+            ],
+            if (topicLabel(item.topic) != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                topicLabel(item.topic)!,
+                style: const TextStyle(color: RevaTheme.textSecondary, fontSize: 12),
+              ),
+            ],
+            if (item.description.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(item.description, style: const TextStyle(color: RevaTheme.textSecondary)),
+            ],
+            if (item.sourceType != SourceType.self) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Shared for education. The creator\'s views are their own, and '
+                'featuring them is not an endorsement. This is not therapy or '
+                'professional advice.',
+                style: TextStyle(color: RevaTheme.textSecondary, fontSize: 11, height: 1.5),
+              ),
+            ],
             const SizedBox(height: 24),
             Row(
               children: [
@@ -178,6 +213,30 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               }),
             ),
           ],
+        ),
+      );
+    }
+
+    if (item.externalUrl != null && item.thumbnailUrl != null) {
+      return GestureDetector(
+        onTap: () => launchUrl(
+          Uri.parse(item.externalUrl!),
+          mode: LaunchMode.externalApplication,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: Stack(
+              fit: StackFit.expand,
+              alignment: Alignment.center,
+              children: [
+                CachedNetworkImage(imageUrl: item.thumbnailUrl!, fit: BoxFit.cover),
+                Container(color: Colors.black26),
+                const Icon(Icons.play_circle_fill, size: 64, color: Colors.white70),
+              ],
+            ),
+          ),
         ),
       );
     }

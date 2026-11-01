@@ -17,6 +17,8 @@ rebuild required.
 - Terms / Privacy / Cookies placeholder pages (`lib/screens/legal/`)
 - Firestore + Storage Security Rules enforcing admin-only writes (`firebase/`)
 - Push notifications on new content via a Cloud Function + FCM topic (`functions/`, `lib/services/push_notification_service.dart`)
+- Curated creator videos with topic filters: paste a YouTube link and title, creator and thumbnail are filled in from YouTube itself (`lib/screens/admin_upload_screen.dart`); bulk import with a preview step (`lib/screens/admin_bulk_import_screen.dart`); starter list in `seed/video_seed.txt`
+- Fade+slide entrance animation on content feed cards as they scroll into view (`lib/widgets/reveal_on_scroll.dart`) — app-side parity with the website's scroll-reveal effect
 - GitHub Actions CI building a release APK (`.github/workflows/flutter-build.yml`)
 - Companion website in `website/` — SEO/meta, favicon, mobile menu, cookie
   banner, legal pages, and fixes for a few real issues found in the
@@ -70,5 +72,30 @@ one shared user base from day one.
 - The website's `robots.txt`/`sitemap.xml`/canonical tags use a
   placeholder domain (`reva-app.com`) — swap in your real domain once you
   have one.
-- Website legal pages are the same placeholder copy as the app's — have
-  one version reviewed and reuse it in both places.
+- The website's `privacy.html`/`terms.html`/`cookies.html` are now the
+  reviewed POPIA-compliant versions (South African law) — but they still
+  have `[INSERT LEGAL ENTITY NAME]`, `[INSERT PRIVACY EMAIL]`, and
+  `[INSERT BUSINESS ADDRESS]` placeholders in a few places. Search each
+  file for `[INSERT` and fill those in before publishing.
+- The app's in-app legal pages (`lib/screens/legal/`) are still the
+  earlier, shorter placeholder text — consider replacing them with the
+  same reviewed copy now used on the website, so both match.
+
+
+## Adding content (the "no AI-generated content" rule)
+
+- Open the app as the admin, tap the + button, paste a YouTube link, press
+  Fetch, pick a section and a topic, tick the "made by a real person" box,
+  and publish. It is live in every user's feed immediately.
+- For many at once, use Bulk import: paste lines like
+  `https://youtu.be/XXXXXXXXXXX | healing | triggers`, press Preview, check
+  the title and creator YouTube reports for each line, then publish.
+  `seed/video_seed.txt` has five starter links. Three are confirmed from
+  their own publishers' notes; two matched only by title, so check their
+  creator in the preview before publishing.
+- Video descriptions are optional and are never auto-written. Leave them
+  empty unless you are writing the note yourself.
+- Videos are linked or played through YouTube, never downloaded and
+  re-uploaded. Credit and a channel link show on every card.
+- Dropping a creator? Delete their items from the `content_items`
+  collection in the Firebase console.

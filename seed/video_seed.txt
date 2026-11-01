@@ -1,0 +1,25 @@
+# REVA starter videos — paste this whole file into Admin > Add content > Bulk import,
+# press Preview, and check the title and creator YouTube reports for EVERY line
+# before you publish. Format:  link | section | topic
+# Sections: discovery, healing
+# Topics: understanding, triggers, body, inner_child, relationships,
+#         narcissistic_abuse, addiction, rebuilding
+#
+# These five links were found via web search, not watched. Two of them
+# (marked "check channel") only matched a title, so confirm the creator in
+# the preview before publishing.
+
+# Complex Trauma with Tim Fletcher — interview on The Healing Trauma Podcast
+https://youtu.be/llF501d9mkY | discovery | understanding
+
+# Back To Basics - Part 1/7 - Unresolved Unmet Needs (check channel)
+https://www.youtube.com/watch?v=_ttmvID1kqA | discovery | understanding
+
+# The Characteristics of Complex Trauma - Part 4 - Manipulation (check channel)
+https://www.youtube.com/watch?v=ZLDnNGXrZ6k | discovery | relationships
+
+# Emotional Flashbacks — Therapy in a Nutshell (Emma McAdam, licensed MFT)
+https://youtu.be/oVLHysMGi8o | healing | triggers
+
+# Being a Chameleon: Complex Trauma's Effect on Your Sense of Self — Tim Fletcher
+https://www.youtube.com/watch?v=FhMuDt35Bpw | healing | rebuilding
