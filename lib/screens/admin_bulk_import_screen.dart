@@ -83,7 +83,9 @@ class _AdminBulkImportScreenState extends State<AdminBulkImportScreen> {
 
       try {
         final info = await _oembed.fetch(parts[0]);
-        final duplicate = await _contentService.existsByExternalUrl(parts[0]);
+        final duplicate = info.videoId != null
+            ? await _contentService.existsByYoutubeId(info.videoId!)
+            : await _contentService.existsByExternalUrl(parts[0]);
         rows.add(_PreviewRow(
           line: line,
           info: info,
@@ -128,6 +130,7 @@ class _AdminBulkImportScreenState extends State<AdminBulkImportScreen> {
         thumbnailUrl: info.thumbnailUrl,
         createdAt: DateTime.now(),
         externalUrl: info.url,
+        youtubeId: info.videoId,
       ));
       published++;
     }

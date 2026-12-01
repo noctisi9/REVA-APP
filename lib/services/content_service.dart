@@ -17,6 +17,7 @@ class ContentService {
     return _contentRef
         .where('category', isEqualTo: category.name)
         .orderBy('createdAt', descending: true)
+        .limit(1000)
         .snapshots()
         .map((snap) => snap.docs.map(ContentItem.fromFirestore).toList());
   }
@@ -25,6 +26,15 @@ class ContentService {
   /// fail for any non-admin UID regardless of what the client sends.
   Future<void> addContent(ContentItem item) {
     return _contentRef.add(item.toFirestore());
+  }
+
+  /// True if this YouTube video is already published (any link format).
+  Future<bool> existsByYoutubeId(String youtubeId) async {
+    final snap = await _contentRef
+        .where('youtubeId', isEqualTo: youtubeId)
+        .limit(1)
+        .get();
+    return snap.docs.isNotEmpty;
   }
 
   /// True if a content item already points at this exact link.

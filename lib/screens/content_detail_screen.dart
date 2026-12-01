@@ -8,11 +8,22 @@ import '../models/topics.dart';
 import '../services/content_service.dart';
 import '../services/user_prefs_service.dart';
 import '../theme/reva_theme.dart';
+import '../widgets/reva_video_player.dart';
 
 class ContentDetailScreen extends StatefulWidget {
-  const ContentDetailScreen({super.key, required this.item});
+  const ContentDetailScreen({
+    super.key,
+    required this.item,
+    this.queue = const [],
+    this.index = 0,
+  });
 
   final ContentItem item;
+
+  /// The list this video was opened from (same filter and order as the
+  /// feed), so Previous / Next / autoplay move through it.
+  final List<ContentItem> queue;
+  final int index;
 
   @override
   State<ContentDetailScreen> createState() => _ContentDetailScreenState();
@@ -34,10 +45,21 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.item.type == ContentType.video && widget.item.mediaUrl != null) {
-      _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.item.mediaUrl!))
+    final item = widget.item;
+    if (item.sourceType == SourceType.self &&
+        item.type == ContentType.video &&
+        item.mediaUrl != null) {
+      _videoController = VideoPlayerController.networkUrl(Uri.parse(item.mediaUrl!))
         ..initialize().then((_) => setState(() {}));
     }
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final saved = await _prefsService.isSaved(uid, widget.item.id);
+    if (mounted) setState(() => _isSaved = saved);
   }
 
   @override
@@ -47,6 +69,29 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   }
 
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
+
+  /// Index of the next/previous item that can be played in place, or null.
+  int? _neighbor(int direction) {
+    var i = widget.index + direction;
+    while (i >= 0 && i < widget.queue.length) {
+      if (widget.queue[i].isPlayableYoutube) return i;
+      i += direction;
+    }
+    return null;
+  }
+
+  void _goTo(int? target) {
+    if (target == null) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => ContentDetailScreen(
+          item: widget.queue[target],
+          queue: widget.queue,
+          index: target,
+        ),
+      ),
+    );
+  }
 
   Future<void> _toggleSave() async {
     final uid = _uid;
@@ -130,8 +175,15 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                 ),
               ),
             ],
-            if (topicLabel(item.topic) != null) ...[
+            if (item.series != null) ...[
               const SizedBox(height: 6),
+              Text(
+                'Series: ${item.series}',
+                style: const TextStyle(color: RevaTheme.textSecondary, fontSize: 12),
+              ),
+            ],
+            if (topicLabel(item.topic) != null) ...[
+              const SizedBox(height: 4),
               Text(
                 topicLabel(item.topic)!,
                 style: const TextStyle(color: RevaTheme.textSecondary, fontSize: 12),
@@ -187,6 +239,18 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   }
 
   Widget _buildMedia(ContentItem item) {
+    // YouTube video that can be played in place.
+    if (item.isPlayableYoutube) {
+      return RevaVideoPlayer(
+        key: ValueKey(item.id),
+        videoId: item.videoId!,
+        watchUrl: item.externalUrl ?? 'https://www.youtube.com/watch?v=${item.videoId}',
+        onPrevious: _neighbor(-1) == null ? null : () => _goTo(_neighbor(-1)),
+        onNext: _neighbor(1) == null ? null : () => _goTo(_neighbor(1)),
+      );
+    }
+
+    // Your own uploaded video.
     if (item.type == ContentType.video && _videoController != null) {
       if (!_videoController!.value.isInitialized) {
         return const AspectRatio(
@@ -217,7 +281,8 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       );
     }
 
-    if (item.externalUrl != null && item.thumbnailUrl != null) {
+    // Anything else that links out (embedding switched off, articles, links).
+    if (item.externalUrl != null) {
       return GestureDetector(
         onTap: () => launchUrl(
           Uri.parse(item.externalUrl!),
@@ -231,27 +296,21 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               fit: StackFit.expand,
               alignment: Alignment.center,
               children: [
-                CachedNetworkImage(imageUrl: item.thumbnailUrl!, fit: BoxFit.cover),
-                Container(color: Colors.black26),
-                const Icon(Icons.play_circle_fill, size: 64, color: Colors.white70),
+                if (item.thumbnailUrl != null)
+                  CachedNetworkImage(imageUrl: item.thumbnailUrl!, fit: BoxFit.cover)
+                else
+                  Container(color: RevaTheme.surface),
+                Container(color: Colors.black38),
+                const Icon(Icons.open_in_new, size: 48, color: Colors.white70),
+                const Positioned(
+                  bottom: 12,
+                  child: Text(
+                    'Opens on YouTube (the owner turned off playing it here)',
+                    style: TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ),
               ],
             ),
-          ),
-        ),
-      );
-    }
-
-    if (item.externalUrl != null) {
-      return SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          icon: const Icon(Icons.open_in_new),
-          label: Text(
-            item.sourceType == SourceType.youtube ? 'Watch on YouTube' : 'Open source',
-          ),
-          onPressed: () => launchUrl(
-            Uri.parse(item.externalUrl!),
-            mode: LaunchMode.externalApplication,
           ),
         ),
       );

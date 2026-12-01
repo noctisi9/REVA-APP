@@ -18,6 +18,11 @@ class UserPrefsService {
         );
   }
 
+  Future<bool> isSaved(String uid, String contentId) async {
+    final doc = await _userDoc(uid).collection('saved').doc(contentId).get();
+    return doc.exists;
+  }
+
   Future<void> toggleSaved(String uid, String contentId, bool isSaved) {
     final ref = _userDoc(uid).collection('saved').doc(contentId);
     return isSaved

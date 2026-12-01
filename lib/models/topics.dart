@@ -14,6 +14,7 @@ const List<Topic> kTopics = [
   Topic('body', 'Body & Nervous System'),
   Topic('inner_child', 'Inner Child & Parts'),
   Topic('relationships', 'Relationships & Attachment'),
+  Topic('family', 'Family & Estrangement'),
   Topic('narcissistic_abuse', 'Narcissistic Abuse'),
   Topic('addiction', 'Addiction & Coping'),
   Topic('rebuilding', 'Rebuilding Identity'),

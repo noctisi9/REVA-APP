@@ -64,9 +64,11 @@ class _ContentFeedState extends State<ContentFeed> {
             _selectedTopic == null || presentTopics.any((t) => t.key == _selectedTopic);
         final activeTopic = selectedStillExists ? _selectedTopic : null;
 
-        final items = activeTopic == null
-            ? all
-            : all.where((item) => item.topic == activeTopic).toList();
+        final items = _arrange(
+          activeTopic == null
+              ? all
+              : all.where((item) => item.topic == activeTopic).toList(),
+        );
 
         return Column(
           children: [
@@ -96,10 +98,29 @@ class _ContentFeedState extends State<ContentFeed> {
                 itemBuilder: (context, index) {
                   final item = items[index];
                   final delayMs = (index % 4) * 70;
+                  final showSeriesHeader = item.series != null &&
+                      (index == 0 || items[index - 1].series != item.series);
                   return RevealOnScroll(
                     key: ValueKey(item.id),
                     delay: Duration(milliseconds: delayMs),
-                    child: _ContentCard(item: item),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (showSeriesHeader)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10, bottom: 10),
+                            child: Text(
+                              item.series!,
+                              style: const TextStyle(
+                                color: RevaTheme.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        _ContentCard(item: item, queue: items, index: index),
+                      ],
+                    ),
                   );
                 },
               ),
@@ -108,6 +129,27 @@ class _ContentFeedState extends State<ContentFeed> {
         );
       },
     );
+  }
+
+  /// Keeps each playlist together, in its own order; groups and loose items
+  /// stay newest-first.
+  List<ContentItem> _arrange(List<ContentItem> input) {
+    final groups = <String, List<ContentItem>>{};
+    final order = <String>[];
+    for (final item in input) {
+      final key = item.playlistId ?? item.series ?? 'single:${item.id}';
+      if (!groups.containsKey(key)) order.add(key);
+      groups.putIfAbsent(key, () => []).add(item);
+    }
+    final result = <ContentItem>[];
+    for (final key in order) {
+      final group = groups[key]!;
+      if (group.length > 1) {
+        group.sort((a, b) => (a.position ?? 1 << 30).compareTo(b.position ?? 1 << 30));
+      }
+      result.addAll(group);
+    }
+    return result;
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap) {
@@ -129,9 +171,11 @@ class _ContentFeedState extends State<ContentFeed> {
 }
 
 class _ContentCard extends StatelessWidget {
-  const _ContentCard({required this.item});
+  const _ContentCard({required this.item, required this.queue, required this.index});
 
   final ContentItem item;
+  final List<ContentItem> queue;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
@@ -139,6 +183,7 @@ class _ContentCard extends StatelessWidget {
     final byline = [
       if (item.creator != null && item.creator!.isNotEmpty) item.creator!,
       if (label != null) label,
+      if (item.sourceType == SourceType.youtube && !item.embeddable) 'opens on YouTube',
     ].join('  ·  ');
 
     return Card(
@@ -148,7 +193,9 @@ class _ContentCard extends StatelessWidget {
       child: InkWell(
         onTap: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ContentDetailScreen(item: item)),
+            MaterialPageRoute(
+              builder: (_) => ContentDetailScreen(item: item, queue: queue, index: index),
+            ),
           );
         },
         child: Row(

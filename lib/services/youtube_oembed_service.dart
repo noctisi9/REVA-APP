@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
+import '../models/youtube_id.dart';
 
 class YoutubeVideoInfo {
   const YoutubeVideoInfo({
     required this.url,
+    required this.videoId,
     required this.title,
     required this.authorName,
     required this.authorUrl,
@@ -11,6 +13,7 @@ class YoutubeVideoInfo {
   });
 
   final String url;
+  final String? videoId;
   final String title;
   final String authorName;
   final String authorUrl;
@@ -42,6 +45,7 @@ class YoutubeOembedService {
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     return YoutubeVideoInfo(
       url: url,
+      videoId: extractYoutubeId(url),
       title: (data['title'] as String?) ?? '',
       authorName: (data['author_name'] as String?) ?? '',
       authorUrl: (data['author_url'] as String?) ?? '',

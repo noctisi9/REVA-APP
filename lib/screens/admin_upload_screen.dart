@@ -3,11 +3,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../models/content_item.dart';
 import '../models/topics.dart';
+import '../models/youtube_id.dart';
 import '../services/content_service.dart';
 import '../services/media_upload_service.dart';
 import '../services/youtube_oembed_service.dart';
 import '../theme/reva_theme.dart';
 import 'admin_bulk_import_screen.dart';
+import 'admin_playlist_import_screen.dart';
 
 /// Paste a YouTube link, tap Fetch, pick a category and topic, publish.
 /// Title, creator and thumbnail come straight from YouTube, so nothing is
@@ -86,8 +88,12 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
 
     setState(() => _isSubmitting = true);
     try {
-      if (link.isNotEmpty && await _contentService.existsByExternalUrl(link)) {
-        throw Exception('That link is already published.');
+      final videoId = extractYoutubeId(link);
+      if (link.isNotEmpty &&
+          (videoId != null
+              ? await _contentService.existsByYoutubeId(videoId)
+              : await _contentService.existsByExternalUrl(link))) {
+        throw Exception('That video is already published.');
       }
 
       String? mediaUrl;
@@ -113,6 +119,7 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
         createdAt: DateTime.now(),
         mediaUrl: mediaUrl,
         externalUrl: link.isEmpty ? null : link,
+        youtubeId: isYoutube ? videoId : null,
       );
 
       await _contentService.addContent(item);
@@ -159,12 +166,19 @@ class _AdminUploadScreenState extends State<AdminUploadScreen> {
       appBar: AppBar(
         title: const Text('Add content'),
         actions: [
-          TextButton.icon(
+          IconButton(
+            tooltip: 'Import a playlist',
+            icon: const Icon(Icons.video_library_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const AdminPlaylistImportScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Bulk import links',
+            icon: const Icon(Icons.playlist_add),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AdminBulkImportScreen()),
             ),
-            icon: const Icon(Icons.playlist_add),
-            label: const Text('Bulk import'),
           ),
         ],
       ),

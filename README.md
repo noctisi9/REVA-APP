@@ -17,7 +17,7 @@ rebuild required.
 - Terms / Privacy / Cookies placeholder pages (`lib/screens/legal/`)
 - Firestore + Storage Security Rules enforcing admin-only writes (`firebase/`)
 - Push notifications on new content via a Cloud Function + FCM topic (`functions/`, `lib/services/push_notification_service.dart`)
-- Curated creator videos with topic filters: paste a YouTube link and title, creator and thumbnail are filled in from YouTube itself (`lib/screens/admin_upload_screen.dart`); bulk import with a preview step (`lib/screens/admin_bulk_import_screen.dart`); starter list in `seed/video_seed.txt`
+- Curated creator videos and whole playlists with topic filters, series grouping and a full video player: paste a YouTube link and title, creator and thumbnail are filled in from YouTube itself (`lib/screens/admin_upload_screen.dart`); bulk import with a preview step (`lib/screens/admin_bulk_import_screen.dart`); uses the same list as the website, `content/videos.txt`
 - Fade+slide entrance animation on content feed cards as they scroll into view (`lib/widgets/reveal_on_scroll.dart`) — app-side parity with the website's scroll-reveal effect
 - GitHub Actions CI building a release APK (`.github/workflows/flutter-build.yml`)
 - Companion website in `website/` — SEO/meta, favicon, mobile menu, cookie
@@ -82,20 +82,58 @@ one shared user base from day one.
   same reviewed copy now used on the website, so both match.
 
 
-## Adding content (the "no AI-generated content" rule)
+## Adding videos and playlists (one list feeds the website AND the app)
 
-- Open the app as the admin, tap the + button, paste a YouTube link, press
-  Fetch, pick a section and a topic, tick the "made by a real person" box,
-  and publish. It is live in every user's feed immediately.
-- For many at once, use Bulk import: paste lines like
-  `https://youtu.be/XXXXXXXXXXX | healing | triggers`, press Preview, check
-  the title and creator YouTube reports for each line, then publish.
-  `seed/video_seed.txt` has five starter links. Three are confirmed from
-  their own publishers' notes; two matched only by title, so check their
-  creator in the preview before publishing.
-- Video descriptions are optional and are never auto-written. Leave them
-  empty unless you are writing the note yourself.
-- Videos are linked or played through YouTube, never downloaded and
-  re-uploaded. Credit and a channel link show on every card.
-- Dropping a creator? Delete their items from the `content_items`
-  collection in the Firebase console.
+`content/videos.txt` is the single place videos are added. One line each:
+`link | page | topic`. A playlist line starts with `playlist:` and can use
+`auto` for the page and topic (each video is then filed by keywords in its own
+title; skim the Action log afterwards and fix any playlist by giving it an
+explicit page/topic).
+
+### One-time setup (about 10 minutes)
+1. **Get a YouTube API key** (free): console.cloud.google.com, pick the same
+   project as Firebase, APIs & Services > Library > "YouTube Data API v3" >
+   Enable. Then Credentials > Create credentials > API key > Restrict key >
+   API restrictions > YouTube Data API v3 > Save. Copy the key.
+2. **Website:** GitHub repo > Settings > Secrets and variables > Actions >
+   New repository secret. Name `YOUTUBE_API_KEY`, value = the key.
+3. **App:** copy `functions/.env.example` to `functions/.env` and put your
+   admin UID in it. Then run `firebase functions:secrets:set YOUTUBE_API_KEY`
+   (paste the key), `cd functions && npm install`, and from the project
+   root `firebase deploy --only functions`. (Functions and secrets need the
+   Firebase Blaze plan; the free quotas are far above what this uses.)
+
+### Using it
+- **Website:** edit `content/videos.txt`, commit and push. The "Update video
+  catalog" GitHub Action asks YouTube for each title, creator and thumbnail
+  and rewrites `website/videos.js`. The Action's log lists every playlist
+  with its owner, video count and the topics chosen. The Action commits
+  back to your repo, so run `git pull` before your next push. You can also
+  press "Run workflow" on the Action, or run `python tools/build_catalog.py`
+  locally.
+- **App:** open the app as admin, tap +, then the playlist icon, paste one or
+  many playlist links, press Preview (nothing is saved; it shows each
+  playlist's owner, how many videos are new, and the topics), tick the "real
+  people" box and publish. The playlist title becomes the series heading,
+  videos keep the playlist's order, and videos already in the app are
+  skipped. The other icon, Bulk import, takes `link | page | topic` lines for
+  single videos. Single video: paste a link and press Fetch.
+- Descriptions are optional and are never auto-written. Videos are linked or
+  played through YouTube, never downloaded and re-uploaded. If a creator
+  turns embedding off for a video, REVA opens it on YouTube instead.
+- **Seven of the playlist links you pasted were cut off** (13 characters
+  instead of 34), so YouTube can't find them. They're commented out at the
+  bottom of `content/videos.txt`. Re-copy each one with Share > Copy link.
+- Whole playlists are only as good as their owners. Check the creator names
+  in the log, and delete any playlist line you don't want. Tim Fletcher is a
+  pastor, and some of his talks include Christian teaching. The only
+  playlist I could confirm is "Healing Complex Trauma" by Mary Brownlie, MA,
+  LPC (68 videos).
+
+### Player (website and app)
+Play/pause, previous/next (within the same series or topic), back/forward
+10 seconds, seek bar, speed, mute (website), autoplay-next, fullscreen, and
+rotate. Website extras: double-tap left/right to skip, double-tap the middle
+for fullscreen, keyboard shortcuts (Space, arrows, N, P, M, F, Esc), and a
+fallback to the plain YouTube player if YouTube's script is blocked. App
+extras: fullscreen locks to landscape and unlocks on exit.
