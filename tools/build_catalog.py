@@ -27,7 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "content" / "videos.txt"
-OUTPUT = ROOT / "website" / "videos.js"
+OUTPUT = ROOT / "content" / "videos.js"
 API_BASE = "https://www.googleapis.com/youtube/v3"
 
 PAGES = {"discovery", "healing"}
