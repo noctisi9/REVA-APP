@@ -134,6 +134,20 @@ jobs:
           t = re.sub(r'compileSdk(Version)?\s*=?\s*flutter\.compileSdkVersion', 'compileSdk = 35', t)
           t = re.sub(r'(compileOptions\s*\{)', r'\1\n        coreLibraryDesugaringEnabled true', t, count=1)
           t += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.0.4"\n}\n'
+          # Sign the release with OUR saved key, so the fingerprint is the same every build.
+          t = t.replace('signingConfigs.debug', 'signingConfigs.reva')
+          if 'signingConfigs {' not in t:
+              block = (
+                  '\n    signingConfigs {\n'
+                  '        reva {\n'
+                  '            storeFile file(System.getenv("HOME") + "/.android/debug.keystore")\n'
+                  '            storePassword "android"\n'
+                  '            keyAlias "androiddebugkey"\n'
+                  '            keyPassword "android"\n'
+                  '        }\n'
+                  '    }\n'
+              )
+              t = re.sub(r'(\n\s*buildTypes\s*\{)', lambda m: block + m.group(1), t, count=1)
           a.write_text(t)
           print('Gradle files patched')
           PY
