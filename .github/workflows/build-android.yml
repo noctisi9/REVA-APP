@@ -1,0 +1,154 @@
+name: Build Android APK
+
+# Builds the REVA app into an installable APK.
+# Run it from the Actions tab (Build Android APK > Run workflow) or push a tag like v0.1.0.
+# The APK is attached to the finished run under "Artifacts".
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+
+      - name: Check the Firebase secret exists
+        run: |
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::error::Secret GOOGLE_SERVICES_JSON is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      # Keeps the same signing key between builds so the Google sign-in fingerprint stays the same.
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: reva-signing-key-v1
+
+      - name: Create signing key if none exists, and show its fingerprints
+        run: |
+          mkdir -p ~/.android
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=REVA,O=REVA,C=ZA"
+          fi
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android \
+            | grep -E "SHA1|SHA256" | tee fingerprints.txt
+          {
+            echo "### Add these to Firebase > Project settings > Your apps > Android > Add fingerprint"
+            echo '```'
+            cat fingerprints.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create the Android project files (kept out of the repo)
+        run: |
+          flutter create --platforms=android --org com.noctis --project-name reva /tmp/scaffold
+          rm -rf reva/android
+          cp -r /tmp/scaffold/android reva/android
+          mkdir -p reva/assets/img
+          [ -n "$(ls -A reva/assets/img)" ] || touch reva/assets/img/.gitkeep
+
+      - name: Add Firebase config
+        working-directory: reva
+        run: |
+          printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          python3 - <<'PY'
+          import json, pathlib
+          g = json.load(open('android/app/google-services.json'))
+          pi = g['project_info']
+          c = g['client'][0]
+          opts = {
+              'apiKey': c['api_key'][0]['current_key'],
+              'appId': c['client_info']['mobilesdk_app_id'],
+              'messagingSenderId': pi['project_number'],
+              'projectId': pi['project_id'],
+              'storageBucket': pi.get('storage_bucket', ''),
+          }
+          dart = """import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
+          import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
+
+          class DefaultFirebaseOptions {
+            static FirebaseOptions get currentPlatform {
+              switch (defaultTargetPlatform) {
+                case TargetPlatform.android:
+                  return android;
+                default:
+                  throw UnsupportedError('REVA is configured for Android only.');
+              }
+            }
+
+            static const FirebaseOptions android = FirebaseOptions(
+              apiKey: '%(apiKey)s',
+              appId: '%(appId)s',
+              messagingSenderId: '%(messagingSenderId)s',
+              projectId: '%(projectId)s',
+              storageBucket: '%(storageBucket)s',
+            );
+          }
+          """ % opts
+          target = pathlib.Path('lib/firebase_options.dart')
+          if not target.exists():
+              target.write_text(dart)
+              print('Wrote lib/firebase_options.dart')
+          else:
+              print('lib/firebase_options.dart already in the repo, left alone')
+          PY
+
+      - name: Patch Gradle files for Firebase
+        working-directory: reva
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          s = pathlib.Path('android/settings.gradle')
+          t = s.read_text()
+          if 'google-services' not in t:
+              t = re.sub(r'(id\s+"com\.android\.application"[^\n]*\n)',
+                         r'\1    id "com.google.gms.google-services" version "4.4.2" apply false\n', t, count=1)
+              s.write_text(t)
+          a = pathlib.Path('android/app/build.gradle')
+          t = a.read_text()
+          if 'google-services' not in t:
+              t = re.sub(r'(id\s+"dev\.flutter\.flutter-gradle-plugin"[^\n]*\n)',
+                         r'\1    id "com.google.gms.google-services"\n', t, count=1)
+          t = re.sub(r'minSdk(Version)?\s*=?\s*flutter\.minSdkVersion', 'minSdk = 23', t)
+          t = re.sub(r'compileSdk(Version)?\s*=?\s*flutter\.compileSdkVersion', 'compileSdk = 35', t)
+          t = re.sub(r'(compileOptions\s*\{)', r'\1\n        coreLibraryDesugaringEnabled true', t, count=1)
+          t += '\ndependencies {\n    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.0.4"\n}\n'
+          a.write_text(t)
+          print('Gradle files patched')
+          PY
+
+      - name: Get packages
+        working-directory: reva
+        run: flutter pub get
+
+      - name: Build release APK
+        working-directory: reva
+        run: flutter build apk --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reva-apk
+          path: reva/build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
