@@ -27,12 +27,12 @@ class _LoginScreenState extends State<LoginScreen> {
       // AuthGate's stream listener handles navigation on success.
     } on FirebaseAuthException catch (e) {
       if (e.code == 'sign-in-cancelled') {
-        // User backed out of the picker — not an error worth surfacing.
+        // User backed out of the picker - not an error worth surfacing.
       } else {
-        setState(() => _errorMessage = 'Sign-in failed. Please try again.');
+        setState(() => _errorMessage = 'Sign-in failed (${e.code}). ${e.message ?? ''}');
       }
-    } catch (_) {
-      setState(() => _errorMessage = 'Something went wrong. Please try again.');
+    } catch (e) {
+      setState(() => _errorMessage = 'Something went wrong: $e');
     } finally {
       if (mounted) setState(() => _isSigningIn = false);
     }
