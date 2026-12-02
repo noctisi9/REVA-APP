@@ -1,0 +1,103 @@
+name: Sync videos to app
+
+# Copies the video catalog (content/videos.js) into the app's Firestore database,
+# so the REVA app shows the same playlists as the website.
+# Runs by itself after "Update video catalog" succeeds, or by hand from the Actions tab.
+# Needs the repo secret FIREBASE_SERVICE_ACCOUNT (the JSON key from Firebase > Project settings > Service accounts).
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Update video catalog"]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check the secret exists
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT is missing. Add it under Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Install Firestore client
+        run: pip install google-cloud-firestore
+
+      - name: Copy the catalog into Firestore
+        run: |
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from google.cloud import firestore
+          from google.oauth2 import service_account
+
+          info = json.loads(os.environ['FIREBASE_SERVICE_ACCOUNT'])
+          creds = service_account.Credentials.from_service_account_info(info)
+          db = firestore.Client(project=info['project_id'], credentials=creds)
+
+          raw = open('content/videos.js', encoding='utf-8').read()
+          start = raw.index('{', raw.index('window.REVA_VIDEOS'))
+          end = raw.rindex('}')
+          videos = json.loads(raw[start:end + 1])['videos']
+
+          # One entry per video, even if it sits in several playlists.
+          seen = set()
+          items = []
+          for v in videos:
+              if v['id'] in seen:
+                  continue
+              seen.add(v['id'])
+              items.append(v)
+
+          col = db.collection('content_items')
+          now = datetime.datetime.now(datetime.timezone.utc)
+          batch = db.batch()
+          count = 0
+          per_page = {}
+          for i, v in enumerate(items):
+              page = v.get('page') if v.get('page') in ('discovery', 'healing') else 'discovery'
+              per_page[page] = per_page.get(page, 0) + 1
+              batch.set(col.document('yt_' + v['id']), {
+                  'title': v['title'],
+                  'description': v.get('creator', ''),
+                  'type': 'video',
+                  'sourceType': 'youtube',
+                  'category': page,
+                  'tags': [v['topic']] if v.get('topic') else [],
+                  # Spaced one second apart so the app keeps the catalog order.
+                  'createdAt': now - datetime.timedelta(seconds=i),
+                  'externalUrl': 'https://www.youtube.com/watch?v=' + v['id'],
+              })
+              count += 1
+              if count % 400 == 0:
+                  batch.commit()
+                  batch = db.batch()
+          batch.commit()
+
+          # Remove YouTube items that are no longer in the catalog (uploads made in the app are left alone).
+          wanted = {'yt_' + v['id'] for v in items}
+          removed = 0
+          for doc in col.where('sourceType', '==', 'youtube').stream():
+              if doc.id.startswith('yt_') and doc.id not in wanted:
+                  doc.reference.delete()
+                  removed += 1
+
+          print('Videos written:', count)
+          print('Per page:', per_page)
+          print('Removed from the app:', removed)
+          PY
