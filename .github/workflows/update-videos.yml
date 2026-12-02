@@ -6,6 +6,7 @@ name: Update video catalog
 
 on:
   push:
+    branches: [main]
     paths:
       - 'content/videos.txt'
       - 'tools/build_catalog.py'
