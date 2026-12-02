@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/content_item.dart';
 import '../services/content_service.dart';
 import '../theme/reva_theme.dart';
-import 'content_detail_screen.dart';
+import '../screens/content_detail_screen.dart';
 
 class ContentFeed extends StatelessWidget {
   const ContentFeed({
