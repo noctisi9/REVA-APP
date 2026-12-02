@@ -146,6 +146,21 @@ jobs:
         working-directory: reva
         run: flutter build apk --release
 
+      - name: Show the fingerprint the APK is really signed with
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs reva/build/app/outputs/flutter-apk/app-release.apk | tee apk-certs.txt
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import re
+          t = open('apk-certs.txt').read()
+          print('### Fingerprint the APK is REALLY signed with (register these in Firebase)')
+          print('```')
+          for m in re.finditer(r'certificate (SHA-1|SHA-256) digest: ([0-9a-fA-F]+)', t):
+              h = m.group(2).upper()
+              print(m.group(1) + ': ' + ':'.join(h[i:i+2] for i in range(0, len(h), 2)))
+          print('```')
+          PY
+
       - uses: actions/upload-artifact@v4
         with:
           name: reva-apk
