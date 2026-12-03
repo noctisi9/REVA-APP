@@ -121,6 +121,9 @@ jobs:
           import re, pathlib
           s = pathlib.Path('android/settings.gradle')
           t = s.read_text()
+          # The in-app video player needs Android Gradle plugin 8.1.1 or newer.
+          t = re.sub(r'(id\s+"com\.android\.application"\s+version\s+")[0-9.]+(")', r'\g<1>8.2.2\2', t)
+          s.write_text(t)
           if 'google-services' not in t:
               t = re.sub(r'(id\s+"com\.android\.application"[^\n]*\n)',
                          r'\1    id "com.google.gms.google-services" version "4.4.2" apply false\n', t, count=1)
