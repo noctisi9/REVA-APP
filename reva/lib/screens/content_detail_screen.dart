@@ -44,6 +44,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
         autoPlay: true,
         params: const YoutubePlayerParams(
           showControls: true,
+          origin: 'https://www.youtube-nocookie.com',
           showFullscreenButton: true,
           strictRelatedVideos: true,
         ),

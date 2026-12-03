@@ -34,6 +34,7 @@ class _FeaturedPlayerState extends State<FeaturedPlayer> {
         autoPlay: active,
         params: const YoutubePlayerParams(
           mute: true,
+          origin: 'https://www.youtube-nocookie.com',
           showControls: true,
           showFullscreenButton: true,
           strictRelatedVideos: true,
