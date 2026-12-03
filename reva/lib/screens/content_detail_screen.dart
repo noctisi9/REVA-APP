@@ -6,6 +6,8 @@ import '../models/content_item.dart';
 import '../services/content_service.dart';
 import '../services/user_prefs_service.dart';
 import '../theme/reva_theme.dart';
+import '../utils/youtube.dart';
+import '../widgets/video_card.dart';
 
 class ContentDetailScreen extends StatefulWidget {
   const ContentDetailScreen({super.key, required this.item});
@@ -109,8 +111,9 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               item.title,
               style: const TextStyle(
                 color: RevaTheme.textPrimary,
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
+                fontSize: 21,
+                fontWeight: FontWeight.w800,
+                height: 1.3,
               ),
             ),
             const SizedBox(height: 8),
@@ -137,10 +140,13 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                   label: Text(entry.value),
                   selected: isSelected,
                   onSelected: (_) => _react(entry.key),
-                  selectedColor: RevaTheme.accent,
+                  selectedColor: RevaTheme.primary,
                   backgroundColor: RevaTheme.surface,
+                  checkmarkColor: Colors.white,
+                  side: const BorderSide(color: RevaTheme.primary, width: 1.2),
                   labelStyle: TextStyle(
-                    color: isSelected ? Colors.white : RevaTheme.textSecondary,
+                    color: isSelected ? Colors.white : RevaTheme.primary,
+                    fontWeight: FontWeight.w700,
                   ),
                 );
               }).toList(),
@@ -183,18 +189,29 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
     }
 
     if (item.externalUrl != null) {
-      return SizedBox(
-        width: double.infinity,
-        child: OutlinedButton.icon(
-          icon: const Icon(Icons.open_in_new),
-          label: Text(
-            item.sourceType == SourceType.youtube ? 'Watch on YouTube' : 'Open source',
-          ),
-          onPressed: () => launchUrl(
+      void open() => launchUrl(
             Uri.parse(item.externalUrl!),
             mode: LaunchMode.externalApplication,
+          );
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (youtubeThumbOf(item) != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: GestureDetector(onTap: open, child: VideoThumb(item: item)),
+              ),
+            ),
+          FilledButton.icon(
+            icon: const Icon(Icons.open_in_new),
+            label: Text(
+              item.sourceType == SourceType.youtube ? 'Watch on YouTube' : 'Open source',
+            ),
+            onPressed: open,
           ),
-        ),
+        ],
       );
     }
 

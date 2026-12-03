@@ -13,6 +13,12 @@ class DiscoveryScreen extends StatelessWidget {
     return ContentFeed(
       category: ContentCategory.discovery,
       contentService: contentService,
+      badge: 'Phase I',
+      title: 'Discovery',
+      accent: '& Awareness',
+      intro: 'Begin by understanding what complex trauma is, how it shaped you, '
+          'and why your nervous system responds the way it does. '
+          'Knowledge is the first act of healing.',
     );
   }
 }

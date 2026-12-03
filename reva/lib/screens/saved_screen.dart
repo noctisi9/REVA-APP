@@ -4,7 +4,8 @@ import 'package:flutter/material.dart';
 import '../models/content_item.dart';
 import '../services/user_prefs_service.dart';
 import '../theme/reva_theme.dart';
-import 'content_detail_screen.dart';
+import '../widgets/section_title.dart';
+import '../widgets/video_card.dart';
 
 class SavedScreen extends StatelessWidget {
   SavedScreen({super.key});
@@ -15,53 +16,50 @@ class SavedScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) {
-      return const Scaffold(body: Center(child: Text('Please sign in.')));
+      return const Center(child: Text('Please sign in.'));
     }
 
-    return Scaffold(
-      backgroundColor: RevaTheme.background,
-      appBar: AppBar(title: const Text('Saved')),
-      body: StreamBuilder<Set<String>>(
-        stream: _prefsService.streamSavedIds(uid),
-        builder: (context, snapshot) {
-          final ids = snapshot.data ?? {};
-          if (ids.isEmpty) {
-            return const Center(
-              child: Text(
-                'Nothing saved yet — tap the bookmark icon on any content to keep it here.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: RevaTheme.textSecondary),
+    return StreamBuilder<Set<String>>(
+      stream: _prefsService.streamSavedIds(uid),
+      builder: (context, snapshot) {
+        final ids = snapshot.data ?? {};
+        if (ids.isEmpty) {
+          return ListView(
+            children: const [
+              SectionTitle('Saved'),
+              Padding(
+                padding: EdgeInsets.all(32),
+                child: Text(
+                  'Nothing saved yet — tap the bookmark icon on any content to keep it here.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: RevaTheme.textSecondary),
+                ),
               ),
-            );
-          }
-
-          return FutureBuilder<List<ContentItem>>(
-            future: _fetchItems(ids.toList()),
-            builder: (context, itemSnapshot) {
-              if (!itemSnapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              final items = itemSnapshot.data!;
-              return ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: items.length,
-                itemBuilder: (context, index) {
-                  final item = items[index];
-                  return Card(
-                    color: RevaTheme.surface,
-                    child: ListTile(
-                      title: Text(item.title, style: const TextStyle(color: RevaTheme.textPrimary)),
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(builder: (_) => ContentDetailScreen(item: item)),
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
+            ],
           );
-        },
-      ),
+        }
+
+        return FutureBuilder<List<ContentItem>>(
+          future: _fetchItems(ids.toList()),
+          builder: (context, itemSnapshot) {
+            if (!itemSnapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final items = itemSnapshot.data!;
+            return ListView.builder(
+              itemCount: items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == 0) return const SectionTitle('Saved');
+                final item = items[index - 1];
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                  child: VideoCard(item: item),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 

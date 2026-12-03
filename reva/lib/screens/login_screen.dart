@@ -41,68 +41,138 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: RevaTheme.background,
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Text(
-                'REVA',
-                style: TextStyle(
-                  color: RevaTheme.textPrimary,
-                  fontSize: 44,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 4,
+      backgroundColor: RevaTheme.navy,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // The website's river landing photo.
+          Image.asset(
+            'assets/img/landing.jpg',
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [RevaTheme.navy, RevaTheme.heroEnd],
                 ),
               ),
-              const SizedBox(height: 12),
-              const Text(
-                'A platform for Complex Trauma',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: RevaTheme.textSecondary, fontSize: 16),
+            ),
+          ),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0x66000000), Color(0x26000000), Color(0xB3000000)],
+                stops: [0, 0.45, 1],
               ),
-              const SizedBox(height: 48),
-              if (_errorMessage != null) ...[
-                Text(
-                  _errorMessage!,
-                  style: const TextStyle(color: Colors.redAccent),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 16),
-              ],
-              SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: _isSigningIn ? null : _handleGoogleSignIn,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: RevaTheme.surface,
-                    foregroundColor: RevaTheme.textPrimary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Column(
+                children: [
+                  const Spacer(flex: 5),
+                  SizedBox(
+                    width: 200,
+                    height: 200,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xB300FFFF), width: 2),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x4D00FFFF), blurRadius: 26, spreadRadius: 1),
+                            ],
+                          ),
+                        ),
+                        const Padding(
+                          padding: EdgeInsets.only(left: 6),
+                          child: Text(
+                            'REVA',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 42,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 6,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  icon: _isSigningIn
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.login),
-                  label: Text(_isSigningIn ? 'Signing in...' : 'Continue with Google'),
-                ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'A PLATFORM FOR COMPLEX TRAUMA',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xCCFFFFFF),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 3,
+                    ),
+                  ),
+                  const Spacer(flex: 4),
+                  if (_errorMessage != null) ...[
+                    Text(
+                      _errorMessage!,
+                      style: const TextStyle(
+                        color: Color(0xFFFFB4AB),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSigningIn ? null : _handleGoogleSignIn,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: RevaTheme.navy,
+                        disabledBackgroundColor: const Color(0xCCFFFFFF),
+                        disabledForegroundColor: RevaTheme.textSecondary,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      icon: _isSigningIn
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.login, size: 20),
+                      label: Text(
+                        _isSigningIn ? 'SIGNING IN...' : 'CONTINUE WITH GOOGLE',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  const Text(
+                    'By continuing, you agree to REVA\'s Terms and Privacy Policy.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xB3FFFFFF), fontSize: 12),
+                  ),
+                  const SizedBox(height: 28),
+                ],
               ),
-              const SizedBox(height: 24),
-              const Text(
-                'By continuing, you agree to REVA\'s Terms and Privacy Policy.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: RevaTheme.textSecondary, fontSize: 12),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

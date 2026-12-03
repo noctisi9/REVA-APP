@@ -13,6 +13,12 @@ class HealingScreen extends StatelessWidget {
     return ContentFeed(
       category: ContentCategory.healing,
       contentService: contentService,
+      badge: 'Phase II',
+      title: 'Healing',
+      accent: '& Recovery',
+      intro: 'Move from understanding into active healing. These episodes guide '
+          'you through practical tools, somatic practices, and inner work '
+          'techniques — built for the complexity of C-PTSD.',
     );
   }
 }
