@@ -152,6 +152,15 @@ jobs:
               )
               t = re.sub(r'(\n\s*buildTypes\s*\{)', lambda m: block + m.group(1), t, count=1)
           a.write_text(t)
+          # Jetifier chokes on the newest test libraries (Java 24 class files)
+          # and nothing in this app needs it, so switch it off.
+          g = pathlib.Path('android/gradle.properties')
+          gt = g.read_text() if g.exists() else ''
+          if 'android.enableJetifier' in gt:
+              gt = re.sub(r'android\.enableJetifier\s*=\s*\w+', 'android.enableJetifier=false', gt)
+          else:
+              gt += '\nandroid.enableJetifier=false\n'
+          g.write_text(gt)
           print('Gradle files patched')
           PY
 
