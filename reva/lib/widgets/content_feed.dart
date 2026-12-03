@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/content_item.dart';
 import '../services/content_service.dart';
 import '../theme/reva_theme.dart';
+import '../utils/youtube.dart';
+import 'featured_player.dart';
 import 'page_hero.dart';
 import 'reveal_on_scroll.dart';
 import 'section_title.dart';
@@ -124,8 +126,23 @@ class _ContentFeedState extends State<ContentFeed> {
         final active = (_topic != null && keys.contains(_topic)) ? _topic : null;
         final shownKeys = active == null ? keys : <String>[active];
 
+        // The newest YouTube video plays right here, as soon as the page is
+        // on screen (muted, with controls). Everything else opens in-app.
+        ContentItem? featured;
+        for (final item in items) {
+          if (item.type == ContentType.video && youtubeIdOf(item.externalUrl) != null) {
+            featured = item;
+            break;
+          }
+        }
+
         final rows = <Widget>[
           _hero(),
+          if (featured != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 14),
+              child: FeaturedPlayer(key: ValueKey('featured_${featured.id}'), item: featured),
+            ),
           _chips(keys, active),
         ];
 

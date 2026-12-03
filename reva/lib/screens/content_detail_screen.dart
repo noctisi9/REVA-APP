@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../models/content_item.dart';
 import '../services/content_service.dart';
 import '../services/user_prefs_service.dart';
@@ -22,6 +23,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   final _prefsService = UserPrefsService();
   final _contentService = ContentService();
   VideoPlayerController? _videoController;
+  YoutubePlayerController? _youtubeController;
   bool _isSaved = false;
   String? _selectedReaction;
 
@@ -34,7 +36,19 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.item.type == ContentType.video && widget.item.mediaUrl != null) {
+    final youtubeId = youtubeIdOf(widget.item.externalUrl);
+    if (widget.item.type == ContentType.video && youtubeId != null) {
+      // Plays inside the app, with sound, as soon as the page opens.
+      _youtubeController = YoutubePlayerController.fromVideoId(
+        videoId: youtubeId,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          showControls: true,
+          showFullscreenButton: true,
+          strictRelatedVideos: true,
+        ),
+      );
+    } else if (widget.item.type == ContentType.video && widget.item.mediaUrl != null) {
       _videoController = VideoPlayerController.networkUrl(Uri.parse(widget.item.mediaUrl!))
         ..initialize().then((_) => setState(() {}));
     }
@@ -43,6 +57,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   @override
   void dispose() {
     _videoController?.dispose();
+    _youtubeController?.close();
     super.dispose();
   }
 
@@ -158,6 +173,34 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
   }
 
   Widget _buildMedia(ContentItem item) {
+    final youtube = _youtubeController;
+    if (youtube != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: YoutubePlayerScaffold(
+              controller: youtube,
+              aspectRatio: 16 / 9,
+              builder: (context, player) => player,
+            ),
+          ),
+          if (item.externalUrl != null)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: () => launchUrl(
+                  Uri.parse(item.externalUrl!),
+                  mode: LaunchMode.externalApplication,
+                ),
+                child: const Text('Video not playing? Open on YouTube'),
+              ),
+            ),
+        ],
+      );
+    }
+
     if (item.type == ContentType.video && _videoController != null) {
       if (!_videoController!.value.isInitialized) {
         return const AspectRatio(
