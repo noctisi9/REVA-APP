@@ -164,6 +164,45 @@ jobs:
           print('Gradle files patched')
           PY
 
+      - name: Install the app icon
+        working-directory: reva
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow
+          python3 - <<'PY'
+          import pathlib
+          from PIL import Image
+          src = pathlib.Path('assets/icon/app_icon.png')
+          if not src.exists():
+              print('No assets/icon/app_icon.png, keeping the default icon')
+              raise SystemExit
+          img = Image.open(src).convert('RGBA')
+          res = pathlib.Path('android/app/src/main/res')
+          for density, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+              out = res / ('mipmap-' + density)
+              out.mkdir(parents=True, exist_ok=True)
+              img.resize((px, px), Image.LANCZOS).save(out / 'ic_launcher.png')
+              full = px * 108 // 48
+              inner = int(full * 0.66)
+              art = img.resize((inner, inner), Image.LANCZOS)
+              canvas = Image.new('RGBA', (full, full), (0, 0, 0, 0))
+              canvas.paste(art, ((full - inner) // 2, (full - inner) // 2), art)
+              canvas.save(out / 'ic_launcher_foreground.png')
+          (res / 'mipmap-anydpi-v26').mkdir(parents=True, exist_ok=True)
+          (res / 'mipmap-anydpi-v26' / 'ic_launcher.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '</adaptive-icon>\n')
+          (res / 'values').mkdir(parents=True, exist_ok=True)
+          (res / 'values' / 'ic_launcher_background.xml').write_text(
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<resources>\n'
+              '    <color name="ic_launcher_background">#000000</color>\n'
+              '</resources>\n')
+          print('App icon installed')
+          PY
+
       - name: Get packages
         working-directory: reva
         run: flutter pub get
